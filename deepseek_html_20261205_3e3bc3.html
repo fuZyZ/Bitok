@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Bitcoin Clicker</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    color: #fff;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 10px;
+    user-select: none;
+  }
+  .game {
+    width: 100%;
+    max-width: 480px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  h1 {
+    text-align: center;
+    font-size: 1.4rem;
+    margin: 0 0 10px;
+    color: #f7931a;
+    letter-spacing: 1px;
+  }
+  .balance {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 10px 0;
+    color: #f7931a;
+    text-shadow: 0 0 20px rgba(247,147,26,0.5);
+  }
+  .per-click {
+    text-align: center;
+    font-size: 0.9rem;
+    color: #aaa;
+    margin-bottom: 6px;
+  }
+  .prestige-info {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #b84dff;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+  .click-area {
+    display: flex;
+    justify-content: center;
+    margin: 10px 0 20px;
+  }
+  .coin {
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 3.5rem;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+    text-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    position: relative;
+    border: 4px solid #ffd700;
+  }
+  .coin:active { transform: scale(0.92); }
+  .coin.pulse { animation: pulse 0.15s ease; }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(0.92); }
+    100% { transform: scale(1); }
+  }
+
+  .section-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 18px 0 8px;
+    color: #f7931a;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .coin-types {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .coin-type {
+    flex: 1 1 45%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.07);
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .coin-type.active { border-color: #f7931a; background: rgba(247,147,26,0.15); }
+  .coin-type.locked { opacity: 0.5; }
+  .coin-type-name { font-size: 0.9rem; font-weight: 600; }
+  .coin-type-cost { font-size: 0.8rem; color: #f7931a; }
+  .coin-type-symbol { font-size: 1.2rem; font-weight: 700; }
+
+  .colors {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .color-swatch {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid transparent;
+    transition: transform 0.15s;
+    position: relative;
+  }
+  .color-swatch:active { transform: scale(0.9); }
+  .color-swatch.active { border-color: #fff; }
+  .color-swatch.locked { opacity: 0.4; }
+  .color-swatch .lock {
+    position: absolute;
+    bottom: -6px; right: -6px;
+    font-size: 0.65rem;
+    background: #000;
+    border-radius: 50%;
+    width: 20px; height: 20px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid #555;
+  }
+
+  .upgrades {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .upgrade {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.07);
+    padding: 12px 16px;
+    border-radius: 14px;
+    border: 1px solid rgba(255,255,255,0.1);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .upgrade:hover { background: rgba(255,255,255,0.12); }
+  .upgrade.disabled { opacity: 0.4; cursor: not-allowed; }
+  .upgrade-info { text-align: left; }
+  .upgrade-name { font-size: 1rem; font-weight: 600; }
+  .upgrade-desc { font-size: 0.8rem; color: #aaa; }
+  .upgrade-cost { font-size: 0.95rem; color: #f7931a; font-weight: 600; white-space: nowrap; }
+
+  .prestige-btn {
+    margin-top: 18px;
+    padding: 14px;
+    border-radius: 14px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    background: linear-gradient(135deg, #b84dff, #6a1fb8);
+    border: 1px solid #d98aff;
+    box-shadow: 0 0 20px rgba(184,77,255,0.4);
+    transition: transform 0.15s, opacity 0.2s;
+  }
+  .prestige-btn:active { transform: scale(0.97); }
+  .prestige-btn.disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .prestige-btn small { display: block; font-weight: 400; font-size: 0.75rem; opacity: 0.85; margin-top: 4px; }
+
+  .reset {
+    margin-top: 15px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: #555;
+    cursor: pointer;
+  }
+  .reset:hover { color: #f7931a; }
+</style>
+</head>
+<body>
+<div class="game">
+  <h1 id="gameTitle">₿ BITCOIN CLICKER</h1>
+  <div class="balance" id="balance">0</div>
+  <div class="per-click" id="perClick">за клик: 1</div>
+  <div class="prestige-info" id="prestigeInfo">Множитель: ×1.0 | Очки перерождения: 0</div>
+  <div class="click-area">
+    <div class="coin" id="coin">₿</div>
+  </div>
+
+  <div class="section-title">Типы монет</div>
+  <div class="coin-types" id="coinTypes"></div>
+
+  <div class="section-title">Цвет монеты</div>
+  <div class="colors" id="colors"></div>
+
+  <div class="section-title">Улучшения</div>
+  <div class="upgrades" id="upgrades"></div>
+
+  <div class="prestige-btn" id="prestigeBtn">
+    Переродиться
+    <small id="prestigeGain">Получите 0 очков</small>
+  </div>
+
+  <div class="reset" id="reset">Сбросить весь прогресс (включая перерождения)</div>
+</div>
+
+<script>
+  // ---- Данные типов монет ----
+  const COIN_TYPES = [
+    { id: 'btc', name: 'Bitcoin', symbol: '₿', baseValue: 1,  color: '#f7931a', cost: 0 },
+    { id: 'eth', name: 'Ethereum', symbol: 'Ξ', baseValue: 5,  color: '#627eea', cost: 100 },
+    { id: 'ltc', name: 'Litecoin', symbol: 'Ł', baseValue: 20, color: '#a6a9aa', cost: 1000 },
+    { id: 'doge', name: 'Dogecoin', symbol: 'Ð', baseValue: 50, color: '#c2a633', cost: 5000 },
+  ];
+
+  // ---- Цвета ----
+  const COLORS = [
+    { id: 'gold',   name: 'Золотой',  hex: '#ffd700', cost: 0 },
+    { id: 'red',    name: 'Красный',  hex: '#ff4d4d', cost: 50 },
+    { id: 'green',  name: 'Зелёный',  hex: '#4dff88', cost: 150 },
+    { id: 'blue',   name: 'Синий',    hex: '#4da6ff', cost: 300 },
+    { id: 'purple', name: 'Фиолет',   hex: '#b84dff', cost: 800 },
+    { id: 'white',  name: 'Белый',    hex: '#ffffff', cost: 2000 },
+  ];
+
+  // ---- Состояние ----
+  const state = {
+    // текущая жизнь (сбрасывается при перерождении)
+    balance: 0,
+    perClickBase: 1,
+    autoIncome: 0,
+    clickUpgradeCost: 10,
+    autoUpgradeCost: 50,
+    currentType: 'btc',
+    ownedTypes: ['btc'],
+    currentColor: 'gold',
+    ownedColors: ['gold'],
+    earnedThisLife: 0,   // сколько заработано за текущую жизнь
+    // постоянное (НЕ сбрасывается)
+    prestigePoints: 0,   // очки перерождения
+    totalEarned: 0,      // всего заработано за всё время (для статистики)
+  };
+
+  const balanceEl = document.getElementById('balance');
+  const perClickEl = document.getElementById('perClick');
+  const prestigeInfoEl = document.getElementById('prestigeInfo');
+  const prestigeBtn = document.getElementById('prestigeBtn');
+  const prestigeGainEl = document.getElementById('prestigeGain');
+  const coinEl = document.getElementById('coin');
+  const coinTypesEl = document.getElementById('coinTypes');
+  const colorsEl = document.getElementById('colors');
+  const upgradesEl = document.getElementById('upgrades');
+  const gameTitleEl = document.getElementById('gameTitle');
+
+  function formatNumber(n) {
+    if (n >= 1e9) return (n/1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n/1e6).toFixed(2) + 'M';
+    if (n >= 1e3) return (n/1e3).toFixed(2) + 'K';
+    return Math.floor(n).toString();
+  }
+
+  function getTypeById(id) { return COIN_TYPES.find(t => t.id === id); }
+  function getColorById(id) { return COLORS.find(c => c.id === id); }
+
+  // Множитель от перерождений: +10% за каждое очко
+  function getPrestigeMultiplier() {
+    return 1 + state.prestigePoints * 0.1;
+  }
+
+  // Доход за клик с учётом типа монеты и множителя
+  function getPerClick() {
+    const type = getTypeById(state.currentType);
+    return Math.floor(state.perClickBase * type.baseValue * getPrestigeMultiplier());
+  }
+
+  function getAutoIncome() {
+    return Math.floor(state.autoIncome * getPrestigeMultiplier());
+  }
+
+  // Сколько очков даст перерождение сейчас
+  function getPrestigeGain() {
+    return Math.floor(Math.sqrt(state.earnedThisLife / 100));
+  }
+
+  // ---- Улучшения ----
+  const upgrades = [
+    {
+      id: 'click',
+      name: 'Улучшить клик',
+      desc: '+1 к базовому клику',
+      getCost: () => state.clickUpgradeCost,
+      getAvailable: () => state.balance >= state.clickUpgradeCost,
+      buy: () => {
+        state.balance -= state.clickUpgradeCost;
+        state.perClickBase += 1;
+        state.clickUpgradeCost = Math.floor(state.clickUpgradeCost * 1.15);
+        render();
+      }
+    },
+    {
+      id: 'auto',
+      name: 'Авто-майнер',
+      desc: '+1 в секунду (базово)',
+      getCost: () => state.autoUpgradeCost,
+      getAvailable: () => state.balance >= state.autoUpgradeCost,
+      buy: () => {
+        state.balance -= state.autoUpgradeCost;
+        state.autoIncome += 1;
+        state.autoUpgradeCost = Math.floor(state.autoUpgradeCost * 1.2);
+        render();
+      }
+    }
+  ];
+
+  // ---- Отрисовка ----
+  function renderCoin() {
+    const type = getTypeById(state.currentType);
+    const color = getColorById(state.currentColor);
+    coinEl.textContent = type.symbol;
+    coinEl.style.background = `radial-gradient(circle at 30% 30%, #fff8, ${type.color} 55%, #0008)`;
+    coinEl.style.borderColor = color.hex;
+    coinEl.style.boxShadow = `0 0 40px ${color.hex}99, inset 0 -10px 20px rgba(0,0,0,0.3)`;
+    gameTitleEl.textContent = type.symbol + ' ' + type.name.toUpperCase() + ' CLICKER';
+  }
+
+  function renderCoinTypes() {
+    coinTypesEl.innerHTML = '';
+    COIN_TYPES.forEach(t => {
+      const owned = state.ownedTypes.includes(t.id);
+      const div = document.createElement('div');
+      div.className = 'coin-type' +
+        (state.currentType === t.id ? ' active' : '') +
+        (!owned ? ' locked' : '');
+      div.innerHTML = `
+        <div>
+          <div class="coin-type-name">${t.name}</div>
+          <div class="coin-type-cost">${owned ? (t.baseValue + ' × за клик') : formatNumber(t.cost) + ' ₿'}</div>
+        </div>
+        <div class="coin-type-symbol" style="color:${t.color}">${t.symbol}</div>
+      `;
+      div.addEventListener('click', () => {
+        if (owned) {
+          state.currentType = t.id;
+          render();
+        } else if (state.balance >= t.cost) {
+          state.balance -= t.cost;
+          state.ownedTypes.push(t.id);
+          state.currentType = t.id;
+          render();
+        }
+      });
+      coinTypesEl.appendChild(div);
+    });
+  }
+
+  function renderColors() {
+    colorsEl.innerHTML = '';
+    COLORS.forEach(c => {
+      const owned = state.ownedColors.includes(c.id);
+      const div = document.createElement('div');
+      div.className = 'color-swatch' +
+        (state.currentColor === c.id ? ' active' : '') +
+        (!owned ? ' locked' : '');
+      div.style.background = c.hex;
+      div.title = c.name + (owned ? '' : ' — ' + c.cost + ' ₿');
+      if (!owned) {
+        div.innerHTML = `<div class="lock">🔒</div>`;
+      }
+      div.addEventListener('click', () => {
+        if (owned) {
+          state.currentColor = c.id;
+          render();
+        } else if (state.balance >= c.cost) {
+          state.balance -= c.cost;
+          state.ownedColors.push(c.id);
+          state.currentColor = c.id;
+          render();
+        }
+      });
+      colorsEl.appendChild(div);
+    });
+  }
+
+  function renderUpgrades() {
+    upgradesEl.innerHTML = '';
+    upgrades.forEach(u => {
+      const div = document.createElement('div');
+      div.className = 'upgrade' + (u.getAvailable() ? '' : ' disabled');
+      div.innerHTML = `
+        <div class="upgrade-info">
+          <div class="upgrade-name">${u.name}</div>
+          <div class="upgrade-desc">${u.desc}</div>
+        </div>
+        <div class="upgrade-cost">${formatNumber(u.getCost())} ₿</div>
+      `;
+      div.addEventListener('click', () => {
+        if (u.getAvailable()) u.buy();
+      });
+      upgradesEl.appendChild(div);
+    });
+  }
+
+  function renderPrestige() {
+    const gain = getPrestigeGain();
+    prestigeInfoEl.textContent =
+      `Множитель: ×${getPrestigeMultiplier().toFixed(1)} | Очки перерождения: ${state.prestigePoints}`;
+    prestigeGainEl.textContent = `Получите ${gain} очков (множитель станет ×${(1 + (state.prestigePoints + gain) * 0.1).toFixed(1)})`;
+    if (gain > 0) {
+      prestigeBtn.classList.remove('disabled');
+    } else {
+      prestigeBtn.classList.add('disabled');
+    }
+  }
+
+  function render() {
+    balanceEl.textContent = formatNumber(state.balance) + ' ₿';
+    perClickEl.textContent = 'за клик: ' + getPerClick() +
+      ' | в секунду: ' + getAutoIncome();
+    renderCoin();
+    renderCoinTypes();
+    renderColors();
+    renderUpgrades();
+    renderPrestige();
+  }
+
+  // ---- Клик ----
+  function doClick() {
+    const gain = getPerClick();
+    state.balance += gain;
+    state.earnedThisLife += gain;
+    state.totalEarned += gain;
+    coinEl.classList.remove('pulse');
+    void coinEl.offsetWidth;
+    coinEl.classList.add('pulse');
+    render();
+  }
+  coinEl.addEventListener('click', doClick);
+  coinEl.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    doClick();
+  }, { passive: false });
+
+  // ---- Пассивный доход ----
+  setInterval(() => {
+    const inc = getAutoIncome();
+    if (inc > 0) {
+      state.balance += inc;
+      state.earnedThisLife += inc;
+      state.totalEarned += inc;
+      render();
+    }
+  }, 1000);
+
+  // ---- Перерождение ----
+  prestigeBtn.addEventListener('click', () => {
+    const gain = getPrestigeGain();
+    if (gain <= 0) return;
+    if (!confirm(`Переродиться и получить ${gain} очков? Баланс, улучшения и купленные монеты/цвета сбросятся.`)) return;
+
+    state.prestigePoints += gain;
+
+    // Сброс текущей жизни
+    state.balance = 0;
+    state.perClickBase = 1;
+    state.autoIncome = 0;
+    state.clickUpgradeCost = 10;
+    state.autoUpgradeCost = 50;
+    state.currentType = 'btc';
+    state.ownedTypes = ['btc'];
+    state.currentColor = 'gold';
+    state.ownedColors = ['gold'];
+    state.earnedThisLife = 0;
+
+    render();
+  });
+
+  // ---- Сохранение ----
+  const SAVE_KEY = 'bitcoinClickerV3';
+  const saved = localStorage.getItem(SAVE_KEY);
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      Object.assign(state, data);
+      if (!Array.isArray(state.ownedTypes)) state.ownedTypes = ['btc'];
+      if (!Array.isArray(state.ownedColors)) state.ownedColors = ['gold'];
+      if (typeof state.prestigePoints !== 'number') state.prestigePoints = 0;
+      if (typeof state.earnedThisLife !== 'number') state.earnedThisLife = 0;
+      if (typeof state.totalEarned !== 'number') state.totalEarned = 0;
+    } catch(e) {}
+  }
+
+  setInterval(() => {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  }, 2000);
+
+  document.getElementById('reset').addEventListener('click', () => {
+    if (confirm('Сбросить ВЕСЬ прогресс, включая очки перерождения?')) {
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
